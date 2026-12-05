@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cómo usar la app de Ruta Crítica (CPM)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+  :root {
+    --bg: #F1F4F7; --panel: #FFFFFF; --ink: #16212B; --muted: #5B6B79;
+    --line: #D3DCE3; --band: #DCEBC8; --crit: #C8202F; --crit-soft: #FBE6E8;
+    --sq: #16212B; --node-line: #2C3B48; --focus: #1F5FA8;
+    --font-body: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    --font-head: "Bricolage Grotesque", "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0E141A; --panel: #161F28; --ink: #E8EEF3; --muted: #94A4B2;
+      --line: #2A3743; --band: #2F4832; --crit: #FF5A69; --crit-soft: #3A1D24;
+      --sq: #3B4B5A; --node-line: #8FA1B0; --focus: #6DA8EA;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0E141A; --panel: #161F28; --ink: #E8EEF3; --muted: #94A4B2;
+    --line: #2A3743; --band: #2F4832; --crit: #FF5A69; --crit-soft: #3A1D24;
+    --sq: #3B4B5A; --node-line: #8FA1B0; --focus: #6DA8EA;
+  }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  *, *::before, *::after { box-sizing: inherit; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: 1.6; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: clamp(20px, 5vw, 48px) clamp(16px, 4vw, 28px) 72px; }
+
+  header.top { margin-bottom: 8px; }
+  .kicker { color: var(--muted); font-size: .92rem; font-weight: 600; margin: 0 0 6px; }
+  h1 { font-family: var(--font-head); font-size: clamp(1.9rem, 5vw, 2.6rem); line-height: 1.08; letter-spacing: -0.02em; margin: 0 0 .6rem; }
+  .lead { color: var(--muted); max-width: 62ch; margin: 0 0 22px; font-size: 1.06rem; }
+  .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 40px; padding: 0; list-style: none; }
+  .toc a {
+    display: inline-block; font-size: .86rem; font-weight: 600; color: var(--ink);
+    background: var(--panel); border: 1px solid var(--line); border-radius: 999px;
+    padding: 7px 14px; text-decoration: none;
+  }
+  .toc a:hover { border-color: var(--muted); }
+
+  section.step { margin: 0 0 52px; scroll-margin-top: 14px; }
+  .step-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+  .step-num {
+    font-family: var(--font-head); font-size: 1.6rem; color: var(--crit); line-height: 1; flex: none;
+    min-width: 1.6ch;
+  }
+  h2 { font-family: var(--font-head); font-size: 1.4rem; margin: 0; letter-spacing: -0.01em; }
+  section.step > p { max-width: 66ch; }
+  section.step > p + p { margin-top: -6px; }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin: 16px 0; }
+  .card svg { display: block; width: 100%; height: auto; }
+  .cap { color: var(--muted); font-size: .86rem; margin: 10px 2px 0; }
+
+  ul.list, ol.list { padding-left: 1.2rem; margin: 10px 0; }
+  ul.list li + li, ol.list li + li { margin-top: 8px; }
+  code {
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    background: var(--bg); border: 1px solid var(--line); border-radius: 4px;
+    padding: .1em .4em; font-size: .92em;
+  }
+  .note {
+    border-left: 4px solid var(--muted); background: var(--bg); border-radius: 0 6px 6px 0;
+    padding: 10px 14px; font-size: .94rem; color: var(--muted); margin: 14px 0;
+  }
+  .warn { border-left-color: var(--crit); }
+  .warn strong { color: var(--crit); }
+
+  table.err { width: 100%; border-collapse: collapse; margin: 14px 0; }
+  table.err th, table.err td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: .92rem; vertical-align: top; }
+  table.err th { color: var(--muted); font-weight: 600; }
+
+  footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+  footer p + p { margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <p class="kicker">Guía de uso</p>
+    <h1>Ruta crítica (CPM), paso a paso</h1>
+    <p class="lead">Esta app calcula automáticamente la ruta crítica de un proyecto: escribes las actividades, sus predecesores y su tiempo, y ella dibuja el diagrama de red, marca la ruta crítica y te da la duración total.</p>
+  </header>
+
+  <ul class="toc">
+    <li><a href="#paso1">1. Agregar actividades</a></li>
+    <li><a href="#paso2">2. Los botones</a></li>
+    <li><a href="#paso3">3. Leer el resultado</a></li>
+    <li><a href="#paso4">4. El diagrama de red</a></li>
+    <li><a href="#paso5">5. Exportar la imagen</a></li>
+    <li><a href="#paso6">6. Errores comunes</a></li>
+  </ul>
+
+  <section class="step" id="paso1">
+    <div class="step-head"><span class="step-num">1</span><h2>Agrega tus actividades</h2></div>
+    <p>Cada fila es una actividad. Tiene tres campos, más un botón para borrarla:</p>
+    <div class="card">
+      <svg viewBox="0 0 640 150" role="img" aria-label="Una fila del editor con los campos Actividad, Predecesores, Tiempo y el botón de borrar, cada uno señalado con una etiqueta.">
+        <defs>
+          <marker id="pt" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#C8202F"/></marker>
+        </defs>
+        <!-- fila de ejemplo -->
+        <g transform="translate(20,58)">
+          <rect width="70" height="40" rx="8" fill="none" stroke="#2C3B48" stroke-width="1.4"/>
+          <text x="35" y="25" text-anchor="middle" font-family="Instrument Sans" font-weight="700" font-size="15" fill="#16212B">H</text>
+          <rect x="86" width="220" height="40" rx="8" fill="none" stroke="#2C3B48" stroke-width="1.4"/>
+          <text x="98" y="25" font-family="Instrument Sans" font-size="14" fill="#16212B">E, F</text>
+          <rect x="322" width="130" height="40" rx="8" fill="none" stroke="#2C3B48" stroke-width="1.4"/>
+          <text x="334" y="25" font-family="Instrument Sans" font-size="14" fill="#16212B">8</text>
+          <rect x="468" width="40" height="40" rx="8" fill="none" stroke="#2C3B48" stroke-width="1.4"/>
+          <text x="488" y="26" text-anchor="middle" font-family="Instrument Sans" font-size="16" fill="#5B6B79">✕</text>
+        </g>
+        <!-- callouts -->
+        <line x1="55" y1="58" x2="55" y2="26" stroke="#C8202F" stroke-width="1.6" marker-end="url(#pt)"/>
+        <text x="55" y="18" text-anchor="middle" font-family="Instrument Sans" font-weight="600" font-size="12.5" fill="#16212B">Nombre</text>
+        <line x1="196" y1="58" x2="196" y2="26" stroke="#C8202F" stroke-width="1.6" marker-end="url(#pt)"/>
+        <text x="196" y="18" text-anchor="middle" font-family="Instrument Sans" font-weight="600" font-size="12.5" fill="#16212B">Predecesores</text>
+        <line x1="407" y1="58" x2="407" y2="26" stroke="#C8202F" stroke-width="1.6" marker-end="url(#pt)"/>
+        <text x="407" y="18" text-anchor="middle" font-family="Instrument Sans" font-weight="600" font-size="12.5" fill="#16212B">Tiempo (días)</text>
+        <line x1="508" y1="78" x2="560" y2="90" stroke="#C8202F" stroke-width="1.6" marker-end="url(#pt)"/>
+        <text x="565" y="94" font-family="Instrument Sans" font-weight="600" font-size="12.5" fill="#16212B">Borrar fila</text>
+      </svg>
+      <p class="cap">Así se ve una fila del editor, por ejemplo la actividad H con predecesores E y F.</p>
+    </div>
+    <ul class="list">
+      <li>Escribe el nombre de la actividad (A, B, tarea-1, lo que prefieras).</li>
+      <li>En predecesores, separa varios con comas: <code>E, F</code>. Si no tiene, déjalo vacío o escribe <code>-</code>.</li>
+      <li>El tiempo acepta coma o punto decimal: <code>4,17</code> o <code>4.17</code> funcionan igual.</li>
+      <li>Presiona <code>Enter</code> para saltar al siguiente campo, o crear una fila nueva si estabas en la última.</li>
+    </ul>
+    <div class="note">Todo se recalcula mientras escribes, y tu tabla queda guardada en este navegador — si cierras la pestaña y vuelves, la encuentras igual.</div>
+  </section>
+
+  <section class="step" id="paso2">
+    <div class="step-head"><span class="step-num">2</span><h2>Los botones de la barra</h2></div>
+    <p>Arriba del editor hay cinco botones:</p>
+    <div class="card">
+      <svg viewBox="0 0 640 60" role="img" aria-label="Barra con los botones Agregar actividad, Cargar Excel o CSV, Cargar Ejercicio N1, Cargar Ejercicio N2 y Limpiar">
+        <g font-family="Instrument Sans" font-weight="600" font-size="13">
+          <rect x="4" y="10" width="146" height="38" rx="8" fill="#16212B"/>
+          <text x="77" y="34" text-anchor="middle" fill="#F1F4F7">Agregar actividad</text>
+          <rect x="158" y="10" width="150" height="38" rx="8" fill="none" stroke="#2C3B48" stroke-width="1.4"/>
+          <text x="233" y="34" text-anchor="middle" fill="#16212B">Cargar Excel o CSV</text>
+          <rect x="316" y="10" width="150" height="38" rx="8" fill="none" stroke="#2C3B48" stroke-width="1.4"/>
+          <text x="391" y="34" text-anchor="middle" fill="#16212B">Cargar Ejercicio N°1</text>
+          <rect x="474" y="10" width="80" height="38" rx="8" fill="none" stroke="#2C3B48" stroke-width="1.4"/>
+          <text x="514" y="34" text-anchor="middle" fill="#16212B">Limpiar</text>
+        </g>
+      </svg>
+      <p class="cap">De izquierda a derecha: agregar, importar archivo, cargar ejemplos y limpiar. (El botón de Ejercicio N°2 queda justo después del N°1.)</p>
+    </div>
+    <table class="err">
+      <tr><th>Botón</th><td>Qué hace</td></tr>
+      <tr><th>Agregar actividad</th><td>Suma una fila vacía al final y ubica el cursor ahí mismo.</td></tr>
+      <tr><th>Cargar Excel o CSV</th><td>Abre el explorador de archivos para importar tu tabla — ver más abajo.</td></tr>
+      <tr><th>Cargar Ejercicio N°1 / N°2</th><td>Reemplaza la tabla actual con uno de los dos ejemplos precargados.</td></tr>
+      <tr><th>Limpiar</th><td>Borra todo y deja una sola fila vacía para empezar de cero.</td></tr>
+    </table>
+    <p><strong>Importar un archivo:</strong> el archivo puede tener encabezados (en español o inglés: «Actividad», «Predecesores», «Tiempo»…) o no tenerlos — si no los tiene, la app asume que la primera columna es el nombre, la segunda los predecesores y la tercera el tiempo. Sirve tanto <code>.xlsx</code> como <code>.csv</code> (con coma o con punto y coma, y con decimales de coma o de punto).</p>
+  </section>
+
+  <section class="step" id="paso3">
+    <div class="step-head"><span class="step-num">3</span><h2>Lee el resultado</h2></div>
+    <p>En cuanto la tabla tiene al menos una actividad válida, aparecen tres cosas:</p>
+    <ol class="list">
+      <li><strong>Un resumen</strong> con la duración total del proyecto y la ruta crítica, mostrada como una cadena de actividades encadenadas.</li>
+      <li><strong>Una tabla</strong> con IP, TP, IL, TL y holgura (H) de cada actividad — las filas de la ruta crítica quedan resaltadas.</li>
+      <li><strong>El diagrama de red</strong> (siguiente paso).</li>
+    </ol>
+    <div class="card">
+      <svg viewBox="0 0 560 110" role="img" aria-label="Resumen mostrando duración total 21 días y la ruta crítica A, C, F, H encadenada con flechas">
+        <text x="4" y="24" font-family="Instrument Sans" font-weight="600" font-size="13" fill="#5B6B79">Duración total del proyecto</text>
+        <text x="4" y="58" font-family="Bricolage Grotesque" font-weight="700" font-size="34" fill="#16212B">21 <tspan font-family="Instrument Sans" font-weight="500" font-size="16" fill="#5B6B79">días</tspan></text>
+        <text x="4" y="82" font-family="Instrument Sans" font-weight="600" font-size="13" fill="#5B6B79">Ruta crítica</text>
+        <g font-family="Instrument Sans" font-weight="700" font-size="14" fill="#fff">
+          <rect x="4" y="90" width="30" height="30" rx="6" fill="#C8202F"/><text x="19" y="110" text-anchor="middle">A</text>
+          <text x="42" y="110" fill="#5B6B79" font-weight="400">→</text>
+          <rect x="58" y="90" width="30" height="30" rx="6" fill="#C8202F"/><text x="73" y="110" text-anchor="middle">C</text>
+          <text x="96" y="110" fill="#5B6B79" font-weight="400">→</text>
+          <rect x="112" y="90" width="30" height="30" rx="6" fill="#C8202F"/><text x="127" y="110" text-anchor="middle">F</text>
+          <text x="150" y="110" fill="#5B6B79" font-weight="400">→</text>
+          <rect x="166" y="90" width="30" height="30" rx="6" fill="#C8202F"/><text x="181" y="110" text-anchor="middle">H</text>
+        </g>
+      </svg>
+      <p class="cap">Ejemplo con el Ejercicio N°1: 21 días en total, ruta crítica A → C → F → H.</p>
+    </div>
+    <div class="note">Si hay más de una ruta con holgura cero, la app las muestra todas — no es un error, significa que el proyecto tiene varios caminos igual de críticos.</div>
+  </section>
+
+  <section class="step" id="paso4">
+    <div class="step-head"><span class="step-num">4</span><h2>Cómo leer el diagrama de red</h2></div>
+    <p>Cada actividad es un círculo dividido en seis zonas, igual a la notación que usa la materia:</p>
+    <div class="card">
+      <svg viewBox="0 0 380 300" role="img" aria-label="Círculo de actividad anotado: duración arriba, IP arriba izquierda, TP arriba derecha, nombre y holgura en el centro, IL abajo izquierda, TL abajo derecha">
+        <defs>
+          <marker id="pt2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#C8202F"/></marker>
+          <clipPath id="rd-clip"><circle cx="190" cy="150" r="58"/></clipPath>
+        </defs>
+        <g>
+          <circle cx="190" cy="150" r="58" fill="#FFFFFF"/>
+          <g clip-path="url(#rd-clip)"><rect x="173" y="92" width="34" height="116" fill="#DCEBC8"/></g>
+          <line x1="132" y1="150" x2="248" y2="150" stroke="#2C3B48" stroke-width="1.2"/>
+          <line x1="173" y1="112" x2="173" y2="188" stroke="#2C3B48" stroke-width="1.2"/>
+          <line x1="207" y1="112" x2="207" y2="188" stroke="#2C3B48" stroke-width="1.2"/>
+          <circle cx="190" cy="150" r="58" fill="none" stroke="#2C3B48" stroke-width="2"/>
+          <rect x="173" y="133" width="34" height="34" rx="3" fill="#16212B"/>
+          <text x="190" y="156" text-anchor="middle" font-family="Instrument Sans" font-weight="700" font-size="20" fill="#fff">A</text>
+          <text x="190" y="107" text-anchor="middle" font-family="Instrument Sans" font-weight="600" font-size="15" fill="#16212B">3</text>
+          <text x="190" y="200" text-anchor="middle" font-family="Instrument Sans" font-weight="600" font-size="15" fill="#C8202F">0</text>
+          <text x="153" y="146" text-anchor="middle" font-family="Instrument Sans" font-weight="600" font-size="15" fill="#16212B">0</text>
+          <text x="227" y="146" text-anchor="middle" font-family="Instrument Sans" font-weight="600" font-size="15" fill="#16212B">3</text>
+          <text x="153" y="166" text-anchor="middle" font-family="Instrument Sans" font-weight="600" font-size="15" fill="#16212B">0</text>
+          <text x="227" y="166" text-anchor="middle" font-family="Instrument Sans" font-weight="600" font-size="15" fill="#16212B">3</text>
+        </g>
+        <g font-family="Instrument Sans" font-weight="600" font-size="12.5" fill="#16212B">
+          <line x1="190" y1="92" x2="190" y2="18" stroke="#C8202F" stroke-width="1.4" marker-end="url(#pt2)"/>
+          <text x="190" y="12" text-anchor="middle">Duración (t)</text>
+          <line x1="150" y1="138" x2="60" y2="60" stroke="#C8202F" stroke-width="1.4" marker-end="url(#pt2)"/>
+          <text x="55" y="48" text-anchor="middle">Inicio más</text><text x="55" y="62" text-anchor="middle">próximo (IP)</text>
+          <line x1="230" y1="138" x2="320" y2="60" stroke="#C8202F" stroke-width="1.4" marker-end="url(#pt2)"/>
+          <text x="325" y="48" text-anchor="middle">Terminación más</text><text x="325" y="62" text-anchor="middle">próxima (TP)</text>
+          <line x1="172" y1="150" x2="70" y2="150" stroke="#C8202F" stroke-width="1.4" marker-end="url(#pt2)"/>
+          <text x="65" y="146" text-anchor="middle">Nombre de la</text><text x="65" y="160" text-anchor="middle">actividad</text>
+          <line x1="150" y1="162" x2="60" y2="240" stroke="#C8202F" stroke-width="1.4" marker-end="url(#pt2)"/>
+          <text x="55" y="252" text-anchor="middle">Inicio más</text><text x="55" y="266" text-anchor="middle">lejano (IL)</text>
+          <line x1="230" y1="162" x2="320" y2="240" stroke="#C8202F" stroke-width="1.4" marker-end="url(#pt2)"/>
+          <text x="325" y="252" text-anchor="middle">Terminación más</text><text x="325" y="266" text-anchor="middle">lejana (TL)</text>
+          <line x1="190" y1="208" x2="190" y2="285" stroke="#C8202F" stroke-width="1.4" marker-end="url(#pt2)"/>
+          <text x="190" y="297" text-anchor="middle">Holgura (H)</text>
+        </g>
+      </svg>
+      <p class="cap">La franja verde solo separa visualmente el bloque de fechas próximas (izquierda) del de fechas lejanas (derecha).</p>
+    </div>
+    <p>Las flechas conectan cada actividad con sus predecesores. Cuando una actividad tiene holgura 0 (H = 0), su círculo y sus flechas se pintan en <strong style="color:#C8202F">rojo</strong>: esa es la ruta crítica, la que define la duración total del proyecto. Si se atrasa una actividad roja, se atrasa todo el proyecto.</p>
+  </section>
+
+  <section class="step" id="paso5">
+    <div class="step-head"><span class="step-num">5</span><h2>Exporta el diagrama como imagen</h2></div>
+    <p>Debajo del diagrama hay dos botones:</p>
+    <div class="card">
+      <svg viewBox="0 0 400 60" role="img" aria-label="Botones Descargar PNG 4K y Copiar imagen">
+        <g font-family="Instrument Sans" font-weight="600" font-size="13">
+          <rect x="4" y="10" width="168" height="38" rx="8" fill="#16212B"/>
+          <text x="88" y="34" text-anchor="middle" fill="#F1F4F7">Descargar PNG (4K)</text>
+          <rect x="180" y="10" width="130" height="38" rx="8" fill="none" stroke="#2C3B48" stroke-width="1.4"/>
+          <text x="245" y="34" text-anchor="middle" fill="#16212B">Copiar imagen</text>
+        </g>
+      </svg>
+    </div>
+    <ul class="list">
+      <li><strong>Descargar PNG (4K):</strong> genera una imagen en alta resolución del diagrama tal como se ve en pantalla (con la ruta crítica en rojo) y te pide confirmación para guardarla.</li>
+      <li><strong>Copiar imagen:</strong> la copia al portapapeles para pegarla directo en un documento, una presentación o un chat. Si tu navegador no lo permite, la descarga en su lugar y te avisa.</li>
+    </ul>
+  </section>
+
+  <section class="step" id="paso6">
+    <div class="step-head"><span class="step-num">6</span><h2>Mensajes de error más comunes</h2></div>
+    <p>Si algo no cuadra, la app lo explica en una franja roja debajo del editor en vez de fallar en silencio:</p>
+    <table class="err">
+      <tr><th>Mensaje</th><td>Qué significa</td></tr>
+      <tr><th>«…está repetida»</th><td>Dos filas tienen el mismo nombre de actividad. Cada nombre debe ser único.</td></tr>
+      <tr><th>«…tiene un predecesor que no existe»</th><td>Escribiste un predecesor que no coincide con ninguna actividad de la tabla — revisa que esté bien escrito.</td></tr>
+      <tr><th>«Falta el tiempo de la actividad…»</th><td>Una actividad que otra usa como predecesora todavía no tiene su tiempo.</td></tr>
+      <tr><th>«Hay un ciclo de dependencias»</th><td>Dos o más actividades se necesitan entre sí (A depende de B y B depende de A). Revisa esa cadena.</td></tr>
+    </table>
+    <div class="note warn"><strong>Mientras el error está activo,</strong> el resumen, la tabla y el diagrama se ven atenuados: corrígelo y todo vuelve a calcularse solo.</div>
+  </section>
+
+  <footer>
+    <p>Tus datos quedan guardados únicamente en este navegador (no se envían a ningún servidor); si limpias los datos del sitio o cambias de navegador, se pierden.</p>
+    <p>Para correr la app fuera de línea con Python: guarda <code>cpm-app.html</code> en una carpeta, abre una terminal ahí y ejecuta <code>python -m http.server 8000</code>, luego entra a <code>http://localhost:8000/cpm-app.html</code>.</p>
+  </footer>
+
+</div>
+</body>
+</html>

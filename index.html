@@ -1,0 +1,972 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ruta crítica (CPM)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+  :root {
+    --bg: #F1F4F7;
+    --panel: #FFFFFF;
+    --ink: #16212B;
+    --muted: #5B6B79;
+    --line: #D3DCE3;
+    --grid: #E6ECF0;
+    --crit: #C8202F;
+    --crit-soft: #FBE6E8;
+    --band: #DCEBC8;
+    --node-line: #2C3B48;
+    --sq: #16212B;
+    --focus: #1F5FA8;
+    --font-body: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-head: "Bricolage Grotesque", "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0E141A;
+      --panel: #161F28;
+      --ink: #E8EEF3;
+      --muted: #94A4B2;
+      --line: #2A3743;
+      --grid: #1D2933;
+      --crit: #FF5A69;
+      --crit-soft: #3A1D24;
+      --band: #2F4832;
+      --node-line: #8FA1B0;
+      --sq: #3B4B5A;
+      --focus: #6DA8EA;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0E141A;
+    --panel: #161F28;
+    --ink: #E8EEF3;
+    --muted: #94A4B2;
+    --line: #2A3743;
+    --grid: #1D2933;
+    --crit: #FF5A69;
+    --crit-soft: #3A1D24;
+    --band: #2F4832;
+    --node-line: #8FA1B0;
+    --sq: #3B4B5A;
+    --focus: #6DA8EA;
+  }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  *, *::before, *::after { box-sizing: inherit; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: clamp(18px, 4vw, 40px) clamp(14px, 4vw, 32px) 56px; }
+  h1 {
+    font-family: var(--font-head);
+    font-weight: 700;
+    font-size: clamp(1.8rem, 4.6vw, 2.7rem);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin: 0 0 .5rem;
+  }
+  .lead { color: var(--muted); max-width: 62ch; margin: 0 0 1.6rem; }
+  h2 { font-size: 1.02rem; font-weight: 650; margin: 0 0 12px; }
+  .top { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 880px) { .top { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  .block { margin-top: 20px; }
+
+  /* Editor */
+  .rowhead, .row {
+    display: grid;
+    grid-template-columns: 4.6rem minmax(0, 1fr) 6.2rem 2.5rem;
+    gap: 8px;
+    align-items: center;
+  }
+  .rowhead { font-size: .82rem; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+  .rowhead span:first-child, .rowhead span:nth-child(3) { padding-left: 2px; }
+  .row + .row { margin-top: 8px; }
+  input {
+    font: inherit;
+    color: var(--ink);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 10px;
+    width: 100%;
+    min-height: 42px;
+  }
+  input::placeholder { color: var(--muted); opacity: .7; }
+  .f-id { font-weight: 700; text-align: center; }
+  .f-dur { text-align: right; font-variant-numeric: tabular-nums; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .btn {
+    font: inherit; font-weight: 600;
+    min-height: 42px; padding: 8px 14px;
+    border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--line); background: transparent; color: var(--ink);
+  }
+  .btn:hover { border-color: var(--muted); }
+  .btn.pri { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .del {
+    width: 42px; height: 42px; border-radius: 8px; cursor: pointer;
+    border: 1px solid transparent; background: transparent; color: var(--muted);
+    font-size: 1.15rem; line-height: 1;
+  }
+  .del:hover { color: var(--crit); border-color: var(--line); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .hint { color: var(--muted); font-size: .86rem; margin: 12px 0 0; }
+  .err {
+    margin-top: 14px; padding: 10px 12px; border-radius: 6px; font-size: .92rem;
+    border-left: 4px solid var(--crit); background: var(--crit-soft);
+  }
+  .note { margin-top: 10px; font-size: .88rem; color: var(--muted); min-height: 1.2em; }
+
+  /* Resultado */
+  .res.stale { opacity: .42; transition: opacity .15s; }
+  .sum-k { display: block; font-size: .82rem; color: var(--muted); font-weight: 600; }
+  .sum-total { font-family: var(--font-head); font-size: 2rem; line-height: 1.1; letter-spacing: -0.01em; margin: 2px 0 16px; }
+  .sum-total small { font-family: var(--font-body); font-size: 1rem; font-weight: 500; color: var(--muted); }
+  .path { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 2px; }
+  .chip {
+    display: inline-grid; place-items: center; min-width: 2.1rem; height: 2.1rem; padding: 0 8px;
+    border-radius: 6px; background: var(--crit); color: #fff; font-weight: 700;
+  }
+  .sep { color: var(--muted); }
+  .calc { color: var(--muted); font-size: .86rem; margin: 0 0 12px; font-variant-numeric: tabular-nums; }
+  .empty { color: var(--muted); margin: 0; }
+  details { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; font-size: .92rem; }
+  summary { cursor: pointer; font-weight: 600; }
+  details ul { margin: 10px 0 0; padding-left: 1.1rem; color: var(--muted); }
+  details li + li { margin-top: 4px; }
+
+  /* Diagrama */
+  .diagram {
+    overflow-x: auto;
+    background-color: var(--panel);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 22px 22px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px;
+  }
+  .diagram svg { display: block; margin: 0 auto; width: 100%; height: auto; }
+  .diagram .empty { padding: 28px 12px; text-align: center; }
+  .legend { color: var(--muted); font-size: .86rem; margin: 10px 2px 0; max-width: 80ch; }
+  .nd-fill { fill: var(--panel); }
+  .nd-band { fill: var(--band); }
+  .nd-l { stroke: var(--node-line); stroke-width: 1; }
+  .nd-ring { fill: none; stroke: var(--node-line); stroke-width: 1.6; }
+  .nd.crit .nd-ring { stroke: var(--crit); stroke-width: 2.6; }
+  .nd-sq { fill: var(--sq); }
+  .nd.crit .nd-sq { fill: var(--crit); }
+  .nd-name { fill: #fff; font-weight: 700; text-anchor: middle; }
+  .nd-v { fill: var(--ink); font-weight: 600; text-anchor: middle; font-variant-numeric: tabular-nums; }
+  .nd-h.z { fill: var(--crit); font-weight: 700; }
+  .cap { fill: var(--muted); font-size: 12px; font-weight: 600; text-anchor: middle; }
+  .ed { fill: none; stroke: var(--muted); stroke-width: 1.6; opacity: .75; }
+  .ed.crit { stroke: var(--crit); stroke-width: 2.8; opacity: 1; }
+  .ar-n { fill: var(--muted); opacity: .85; }
+  .ar-c { fill: var(--crit); }
+
+  /* Tabla */
+  .tablewrap { overflow-x: auto; }
+  .tbl { border-collapse: collapse; width: 100%; min-width: 600px; font-variant-numeric: tabular-nums; }
+  .tbl th, .tbl td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: left; }
+  .tbl thead th { font-size: .84rem; color: var(--muted); font-weight: 600; }
+  .tbl .n { text-align: right; }
+  .tbl abbr { text-decoration: none; cursor: help; }
+  .tbl tbody th { font-weight: 700; }
+  .tbl tr.crit th, .tbl tr.crit td { background: var(--crit-soft); }
+  .tbl .si { color: var(--crit); font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Ruta crítica (CPM)</h1>
+    <p class="lead">Escribe las actividades, sus predecesores y su tiempo en días. La app calcula IP, TP, IL, TL y la holgura de cada una, dibuja el diagrama de red y marca la ruta crítica.</p>
+  </header>
+
+  <div class="top">
+    <section class="card" aria-labelledby="t-datos">
+      <h2 id="t-datos">Actividades</h2>
+      <div class="rowhead" aria-hidden="true"><span>Actividad</span><span>Predecesores</span><span>Tiempo (días)</span><span></span></div>
+      <div id="rows"></div>
+      <div class="actions">
+        <button type="button" class="btn pri" id="btn-add">Agregar actividad</button>
+        <button type="button" class="btn" id="btn-upload">Cargar Excel o CSV</button>
+        <input type="file" id="file-input" accept=".xlsx,.xls,.csv,text/csv" hidden>
+        <button type="button" class="btn" id="btn-ej1">Cargar Ejercicio N°1</button>
+        <button type="button" class="btn" id="btn-ej2">Cargar Ejercicio N°2</button>
+        <button type="button" class="btn" id="btn-clear">Limpiar</button>
+      </div>
+      <p class="hint">Separa los predecesores con comas (por ejemplo: E, F). Si la actividad no tiene predecesores, déjalo vacío o escribe «-». Los cambios se calculan al escribir y se guardan en este navegador. También puedes cargar un archivo Excel (.xlsx) o CSV con columnas de actividad, predecesores y tiempo — con o sin encabezado.</p>
+      <div id="note" class="note" aria-live="polite"></div>
+      <div id="err" class="err" role="alert" hidden></div>
+    </section>
+
+    <section class="card res" id="res-sum" aria-labelledby="t-res">
+      <h2 id="t-res">Resultado</h2>
+      <div id="sum"></div>
+      <details>
+        <summary>¿Cómo se calcula?</summary>
+        <ul>
+          <li>Hacia adelante: IP es el mayor TP entre los predecesores (0 si no tiene) y TP = IP + t.</li>
+          <li>Hacia atrás: TL es el menor IL entre los sucesores (la duración total si no tiene) e IL = TL − t.</li>
+          <li>Holgura: H = TL − TP. Las actividades con H = 0 forman la ruta crítica.</li>
+        </ul>
+      </details>
+    </section>
+  </div>
+
+  <section class="block res" id="res-diagram" aria-labelledby="t-diag">
+    <h2 id="t-diag">Diagrama de red</h2>
+    <div class="diagram" id="diagram"></div>
+    <div class="actions">
+      <button type="button" class="btn" id="btn-png">Descargar PNG (4K)</button>
+      <button type="button" class="btn" id="btn-copy">Copiar imagen</button>
+    </div>
+    <p class="note" id="diagram-note" aria-live="polite"></p>
+    <p class="legend">En cada círculo: IP arriba a la izquierda, TP arriba a la derecha, IL abajo a la izquierda y TL abajo a la derecha. En la columna central van el tiempo t arriba, el nombre en el cuadro y la holgura H abajo. En rojo, la ruta crítica.</p>
+  </section>
+
+  <section class="block card res" id="res-table" aria-labelledby="t-tab">
+    <h2 id="t-tab">Tabla de resultados</h2>
+    <div class="tablewrap" id="tabla"></div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'cpm-actividades-v1';
+  var EPS = 1e-9;
+  var R = 42; // radio del nodo
+
+  var EJERCICIO_1 = [
+    { id: 'A', pred: '',     dur: '3' },
+    { id: 'B', pred: 'A',    dur: '4' },
+    { id: 'C', pred: 'A',    dur: '6' },
+    { id: 'D', pred: 'B',    dur: '6' },
+    { id: 'E', pred: 'B',    dur: '4' },
+    { id: 'F', pred: 'C',    dur: '4' },
+    { id: 'G', pred: 'D',    dur: '6' },
+    { id: 'H', pred: 'E, F', dur: '8' }
+  ];
+
+  var EJERCICIO_2 = [
+    { id: 'A', pred: '',        dur: '4.17' },
+    { id: 'B', pred: '',        dur: '2.00' },
+    { id: 'C', pred: 'A',       dur: '3.17' },
+    { id: 'D', pred: 'A',       dur: '6.33' },
+    { id: 'E', pred: 'A',       dur: '2.17' },
+    { id: 'F', pred: 'B',       dur: '5.00' },
+    { id: 'G', pred: 'B',       dur: '4.00' },
+    { id: 'H', pred: 'C',       dur: '3.00' },
+    { id: 'I', pred: 'H',       dur: '5.17' },
+    { id: 'J', pred: 'D',       dur: '5.33' },
+    { id: 'K', pred: 'E',       dur: '2.17' },
+    { id: 'L', pred: 'G',       dur: '6.50' },
+    { id: 'M', pred: 'L',       dur: '3.00' },
+    { id: 'N', pred: 'I, J, K', dur: '3.17' },
+    { id: 'O', pred: '',        dur: '5.17' },
+    { id: 'P', pred: 'O',       dur: '4.83' },
+    { id: 'Q', pred: 'O',       dur: '4.00' },
+    { id: 'R', pred: 'O',       dur: '3.00' },
+    { id: 'S', pred: 'E, P',    dur: '2.00' },
+    { id: 'T', pred: 'R, S',    dur: '2.17' },
+    { id: 'U', pred: 'T',       dur: '3.00' },
+    { id: 'V', pred: 'T',       dur: '3.17' },
+    { id: 'W', pred: 'T',       dur: '4.00' },
+    { id: 'X', pred: 'B',       dur: '4.33' },
+    { id: 'Y', pred: 'W',       dur: '2.17' }
+  ];
+
+  var rows = [];
+  var timer = null;
+
+  // ---------- utilidades ----------
+  function $(sel) { return document.querySelector(sel); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function r6(x) { return Math.round(x * 1e6) / 1e6; }
+  function fmt(v) { return Number.isInteger(v) ? String(v) : String(Math.round(v * 100) / 100); }
+  function clone(a) { return a.map(function (r) { return { id: r.id, pred: r.pred, dur: r.dur }; }); }
+
+  // ---------- Exportar el diagrama como PNG ----------
+
+  // Copia los estilos ya calculados (colores reales, no var()) de cada
+  // elemento a su clon, para que el SVG exportado se vea igual sin depender
+  // de la hoja de estilos de la página.
+  function inlinarEstilos(origen, clon) {
+    var props = ['fill', 'stroke', 'stroke-width', 'opacity', 'font-weight', 'font-size', 'text-anchor', 'font-family'];
+    var cs = getComputedStyle(origen);
+    var decl = [];
+    for (var i = 0; i < props.length; i++) {
+      var v = cs.getPropertyValue(props[i]);
+      if (v) decl.push(props[i] + ':' + v);
+    }
+    if (decl.length) clon.setAttribute('style', decl.join(';'));
+    var ho = origen.children, hc = clon.children;
+    for (var k = 0; k < ho.length; k++) inlinarEstilos(ho[k], hc[k]);
+  }
+
+  function prepararSVGParaExportar() {
+    var svgEl = document.querySelector('#diagram svg');
+    if (!svgEl) return null;
+    var vb = svgEl.viewBox.baseVal;
+    var w = Math.round(vb.width), h = Math.round(vb.height);
+    var clon = svgEl.cloneNode(true);
+    inlinarEstilos(svgEl, clon);
+    clon.setAttribute('width', w);
+    clon.setAttribute('height', h);
+
+    var fondo = getComputedStyle(document.documentElement).getPropertyValue('--panel').trim() || '#ffffff';
+    var rectFondo = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    rectFondo.setAttribute('x', vb.x); rectFondo.setAttribute('y', vb.y);
+    rectFondo.setAttribute('width', w); rectFondo.setAttribute('height', h);
+    rectFondo.setAttribute('fill', fondo);
+    clon.insertBefore(rectFondo, clon.firstChild);
+
+    var texto = new XMLSerializer().serializeToString(clon);
+    return { texto: texto, w: w, h: h };
+  }
+
+  // Genera el PNG a partir del SVG en pantalla, apuntando a ~4K de resolución
+  // en el lado más largo, con un tope razonable para diagramas muy grandes.
+  function generarPNG() {
+    return new Promise(function (resolve, reject) {
+      var datos = prepararSVGParaExportar();
+      if (!datos) { reject(new Error('Primero agrega actividades válidas para generar el diagrama.')); return; }
+
+      var LARGO_4K = 3840, MAX_LADO = 6000;
+      var escala = LARGO_4K / Math.max(datos.w, datos.h);
+      var destW = Math.round(datos.w * escala), destH = Math.round(datos.h * escala);
+      if (destW > MAX_LADO || destH > MAX_LADO) {
+        var reduce = MAX_LADO / Math.max(destW, destH);
+        destW = Math.round(destW * reduce); destH = Math.round(destH * reduce);
+      }
+
+      var blobSvg = new Blob([datos.texto], { type: 'image/svg+xml;charset=utf-8' });
+      var url = URL.createObjectURL(blobSvg);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var canvas = document.createElement('canvas');
+          canvas.width = destW; canvas.height = destH;
+          var ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, destW, destH);
+          URL.revokeObjectURL(url);
+          canvas.toBlob(function (blob) {
+            if (blob) resolve(blob); else reject(new Error('No se pudo generar la imagen PNG.'));
+          }, 'image/png');
+        } catch (e) { URL.revokeObjectURL(url); reject(e); }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('No se pudo preparar el diagrama para exportar.')); };
+      img.src = url;
+    });
+  }
+
+  // Descarga el PNG: usa la capacidad de descargas del visor de artefactos
+  // cuando existe (obligatoria ahí); si la página corre suelta en un
+  // navegador normal, cae a un enlace de descarga corriente.
+  function guardarArchivo(blob, nombre) {
+    if (window.claude && typeof window.claude.use === 'function') {
+      return window.claude.use('downloads').then(function (downloads) {
+        if (downloads) return downloads.save({ filename: nombre, data: blob }).then(function () { return 'capacidad'; });
+        return descargaLocal(blob, nombre);
+      });
+    }
+    return descargaLocal(blob, nombre);
+  }
+  function descargaLocal(blob, nombre) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = nombre;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    return Promise.resolve('local');
+  }
+
+  function notaDiagrama(msg) { $('#diagram-note').textContent = msg; }
+
+  $('#btn-png').addEventListener('click', function () {
+    notaDiagrama('Generando imagen…');
+    generarPNG().then(function (blob) {
+      return guardarArchivo(blob, 'diagrama-red-cpm.png');
+    }).then(function (via) {
+      notaDiagrama(via === 'declined' ? '' : 'Imagen lista en alta resolución.');
+    }).catch(function (err) {
+      if (err && err.code === 'declined') { notaDiagrama(''); return; }
+      notaDiagrama(err && err.message ? err.message : 'No se pudo generar o guardar la imagen.');
+    });
+  });
+
+  $('#btn-copy').addEventListener('click', function () {
+    notaDiagrama('Generando imagen…');
+    generarPNG().then(function (blob) {
+      if (!navigator.clipboard || typeof window.ClipboardItem === 'undefined') {
+        return descargaLocal(blob, 'diagrama-red-cpm.png').then(function () {
+          notaDiagrama('Este navegador no permite copiar imágenes; se descargó el archivo en su lugar.');
+        });
+      }
+      return navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]).then(function () {
+        notaDiagrama('Imagen copiada al portapapeles.');
+      });
+    }).catch(function (err) {
+      notaDiagrama((err && err.message ? err.message : 'No se pudo copiar la imagen.') + ' Puedes usar «Descargar PNG» en su lugar.');
+    });
+  });
+
+  // ---------- Importar Excel / CSV ----------
+  function celda(v) { return v == null ? '' : String(v).trim(); }
+
+  function filasDesdeAOA(aoa) {
+    aoa = aoa.filter(function (f) { return f && f.some(function (c) { return celda(c) !== ''; }); });
+    if (!aoa.length) return [];
+
+    var enc = aoa[0].map(function (c) { return celda(c).toLowerCase(); });
+    function buscar(regexes) {
+      for (var i = 0; i < enc.length; i++) {
+        for (var j = 0; j < regexes.length; j++) if (regexes[j].test(enc[i])) return i;
+      }
+      return -1;
+    }
+    var cId = buscar([/^actividad$/, /^tarea$/, /^nombre$/, /^id$/, /^activity$/, /^task$/]);
+    var cPred = buscar([/predecesor/, /precedente/, /predecessor/, /depende/]);
+    var cDur = buscar([/tiempo/, /duraci/, /duration/, /d[ií]as?$/, /days?$/]);
+    var tieneEncabezado = cId >= 0 || cPred >= 0 || cDur >= 0;
+    if (cId < 0) cId = 0;
+    if (cPred < 0) cPred = 1;
+    if (cDur < 0) cDur = 2;
+
+    var filas = [];
+    for (var r = tieneEncabezado ? 1 : 0; r < aoa.length; r++) {
+      var fila = aoa[r];
+      var id = celda(fila[cId]), pred = celda(fila[cPred]), dur = celda(fila[cDur]);
+      if (!id && !pred && !dur) continue;
+      filas.push({ id: id, pred: pred, dur: dur });
+    }
+    return filas;
+  }
+
+  function importarArchivo(file) {
+    var note = $('#note');
+    var lector = new FileReader();
+    lector.onerror = function () { showError('No se pudo leer el archivo «' + file.name + '».'); };
+    lector.onload = function () {
+      try {
+        var datos = new Uint8Array(lector.result);
+        var libro = XLSX.read(datos, { type: 'array' });
+        var hoja = libro.Sheets[libro.SheetNames[0]];
+        var aoa = XLSX.utils.sheet_to_json(hoja, { header: 1, defval: '', raw: false });
+        var nuevas = filasDesdeAOA(aoa);
+        if (!nuevas.length) { showError('El archivo «' + file.name + '» no tiene filas con datos.'); return; }
+        rows = nuevas;
+        renderRows();
+        changed();
+        note.textContent = 'Se cargaron ' + nuevas.length + ' actividades desde «' + file.name + '».';
+      } catch (e) {
+        showError('No se pudo interpretar «' + file.name + '»: ' + e.message);
+      }
+    };
+    lector.readAsArrayBuffer(file);
+  }
+
+  // ---------- almacenamiento (solo comodidad del navegador) ----------
+  function guardar() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(rows)); } catch (e) { /* sin almacenamiento */ }
+  }
+  function cargar() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      var data = JSON.parse(raw);
+      if (!Array.isArray(data) || !data.length) return null;
+      return data.map(function (r) {
+        return { id: String(r.id || ''), pred: String(r.pred || ''), dur: String(r.dur == null ? '' : r.dur) };
+      });
+    } catch (e) { return null; }
+  }
+
+  // ---------- 1) Validación y preparación de datos ----------
+  function preparar(filas) {
+    var items = [];
+    var pendientes = new Map(); // id en minúscula -> id original (sin tiempo todavía)
+
+    filas.forEach(function (r, i) {
+      var id = r.id.trim(), pred = r.pred.trim(), dur = String(r.dur).trim();
+      if (!id && !pred && !dur) return;
+      if (!id) throw new Error('Falta el nombre de la actividad en la fila ' + (i + 1) + '.');
+      if (dur === '') { pendientes.set(id.toLowerCase(), id); return; }
+      var t = Number(dur.replace(',', '.'));
+      if (!isFinite(t) || t < 0) throw new Error('El tiempo de la actividad ' + id + ' debe ser un número mayor o igual a 0.');
+      items.push({ id: id, predText: pred, t: t });
+    });
+
+    var mapa = new Map();
+    items.forEach(function (it) {
+      var k = it.id.toLowerCase();
+      if (mapa.has(k)) throw new Error('La actividad «' + it.id + '» está repetida. Cada nombre debe ser único.');
+      mapa.set(k, it);
+    });
+
+    items.forEach(function (it) {
+      var tokens = it.predText.split(/[,;\s]+/).filter(function (x) { return x && !/^[-–—]+$/.test(x); });
+      var vistos = new Set();
+      it.preds = [];
+      tokens.forEach(function (tok) {
+        var k = tok.toLowerCase();
+        if (k === it.id.toLowerCase()) throw new Error('La actividad ' + it.id + ' no puede ser predecesora de sí misma.');
+        if (mapa.has(k)) {
+          var real = mapa.get(k).id;
+          if (!vistos.has(real)) { vistos.add(real); it.preds.push(real); }
+        } else if (pendientes.has(k)) {
+          throw new Error('Falta el tiempo de la actividad ' + pendientes.get(k) + ', que es predecesora de ' + it.id + '.');
+        } else {
+          throw new Error('La actividad ' + it.id + ' tiene un predecesor que no existe: «' + tok + '».');
+        }
+      });
+    });
+
+    return { items: items, pendientes: Array.from(pendientes.values()) };
+  }
+
+  // ---------- 2) Algoritmo CPM ----------
+  function cpm(items) {
+    var nodes = new Map();
+    items.forEach(function (it) {
+      nodes.set(it.id, { id: it.id, t: it.t, pred: it.preds.slice(), suc: [], IP: 0, TP: 0, IL: 0, TL: 0, H: 0, crit: false });
+    });
+    nodes.forEach(function (n) { n.pred.forEach(function (p) { nodes.get(p).suc.push(n.id); }); });
+
+    // Orden topológico (Kahn) + detección de ciclos
+    var indeg = new Map();
+    nodes.forEach(function (n) { indeg.set(n.id, n.pred.length); });
+    var cola = [];
+    nodes.forEach(function (n) { if (n.pred.length === 0) cola.push(n.id); });
+    var order = [];
+    while (cola.length) {
+      var n = nodes.get(cola.shift());
+      order.push(n);
+      n.suc.forEach(function (s) {
+        indeg.set(s, indeg.get(s) - 1);
+        if (indeg.get(s) === 0) cola.push(s);
+      });
+    }
+    if (order.length !== nodes.size) {
+      var resto = [];
+      nodes.forEach(function (x) { if (indeg.get(x.id) > 0) resto.push(x.id); });
+      throw new Error('Hay un ciclo de dependencias. Revisa los predecesores de: ' + resto.join(', ') + '.');
+    }
+
+    // Paso 1: hacia adelante (IP, TP)
+    order.forEach(function (a) {
+      a.IP = a.pred.length ? Math.max.apply(null, a.pred.map(function (p) { return nodes.get(p).TP; })) : 0;
+      a.TP = r6(a.IP + a.t);
+    });
+    var total = Math.max.apply(null, order.map(function (a) { return a.TP; }));
+
+    // Paso 2: hacia atrás (TL, IL)
+    order.slice().reverse().forEach(function (a) {
+      a.TL = a.suc.length ? Math.min.apply(null, a.suc.map(function (s) { return nodes.get(s).IL; })) : total;
+      a.IL = r6(a.TL - a.t);
+    });
+
+    // Paso 3: holguras y ruta crítica
+    order.forEach(function (a) {
+      a.H = r6(a.TL - a.TP);
+      a.crit = Math.abs(a.H) < EPS;
+    });
+
+    var rutas = [];
+    function dfs(a, camino) {
+      var nuevo = camino.concat(a.id);
+      var sig = a.suc.map(function (s) { return nodes.get(s); })
+        .filter(function (s) { return s.crit && Math.abs(s.IP - a.TP) < EPS; });
+      if (!sig.length) {
+        if (Math.abs(a.TP - total) < EPS) rutas.push(nuevo);
+        return;
+      }
+      sig.forEach(function (s) { if (rutas.length < 50) dfs(s, nuevo); });
+    }
+    order.filter(function (a) { return a.crit && a.pred.length === 0; }).forEach(function (a) { dfs(a, []); });
+
+    var list = items.map(function (it) { return nodes.get(it.id); });
+    return { nodes: nodes, order: order, list: list, total: total, rutas: rutas };
+  }
+
+  // ---------- 3) Diagrama de red (SVG) ----------
+  var START = '__ini', END = '__fin';
+
+  function layout(res) {
+    var nodes = res.nodes;
+    var layer = new Map();
+    res.order.forEach(function (n) {
+      layer.set(n.id, n.pred.length ? 1 + Math.max.apply(null, n.pred.map(function (p) { return layer.get(p); })) : 1);
+    });
+    var maxL = 0;
+    layer.forEach(function (v) { if (v > maxL) maxL = v; });
+    var last = maxL + 1;
+    layer.set(START, 0);
+    layer.set(END, last);
+
+    var edges = [];
+    res.order.forEach(function (n) {
+      if (!n.pred.length) edges.push({ from: START, to: n.id });
+      n.pred.forEach(function (p) { edges.push({ from: p, to: n.id }); });
+      if (!n.suc.length) edges.push({ from: n.id, to: END });
+    });
+
+    var layers = [];
+    for (var i = 0; i <= last; i++) layers.push([]);
+    layers[0].push({ id: START });
+    res.list.forEach(function (n) { layers[layer.get(n.id)].push({ id: n.id }); });
+    layers[last].push({ id: END });
+
+    var succ = new Map(), pred = new Map();
+    function link(a, b) {
+      if (!succ.has(a)) succ.set(a, []);
+      if (!pred.has(b)) pred.set(b, []);
+      succ.get(a).push(b);
+      pred.get(b).push(a);
+    }
+    edges.forEach(function (e, ei) {
+      var path = [e.from];
+      for (var l = layer.get(e.from) + 1; l < layer.get(e.to); l++) {
+        var did = '__d' + ei + '_' + l;
+        layer.set(did, l);
+        layers[l].push({ id: did });
+        path.push(did);
+      }
+      path.push(e.to);
+      for (var k = 0; k < path.length - 1; k++) link(path[k], path[k + 1]);
+      e.path = path;
+    });
+
+    // Reducción de cruces: barrido por baricentros
+    var pos = new Map();
+    function reindex() { layers.forEach(function (L) { L.forEach(function (n, i) { pos.set(n.id, i); }); }); }
+    reindex();
+    for (var it = 0; it < 6; it++) {
+      var down = it % 2 === 0;
+      var seq = [];
+      for (var q = 0; q <= last; q++) seq.push(q);
+      seq = down ? seq.slice(1) : seq.slice(0, -1).reverse();
+      seq.forEach(function (l) {
+        var keyed = layers[l].map(function (n) {
+          var nb = (down ? pred : succ).get(n.id) || [];
+          var b = nb.length ? nb.reduce(function (s, x) { return s + pos.get(x); }, 0) / nb.length : pos.get(n.id);
+          return { n: n, b: b };
+        });
+        keyed.sort(function (a, b) { return a.b - b.b; });
+        layers[l] = keyed.map(function (k) { return k.n; });
+        layers[l].forEach(function (n, i) { pos.set(n.id, i); });
+      });
+    }
+
+    // Coordenadas
+    var COL = 150, ROW = 104, PADX = 36, PADY = 30;
+    var maxN = Math.max.apply(null, layers.map(function (L) { return L.length; }));
+    var W = PADX * 2 + last * COL + 2 * R;
+    var Ht = PADY * 2 + (maxN - 1) * ROW + 2 * R + 20;
+    var xy = new Map();
+    layers.forEach(function (L, l) {
+      L.forEach(function (n, i) {
+        xy.set(n.id, {
+          x: PADX + R + l * COL,
+          y: PADY + R + ((maxN - 1) / 2 + (i - (L.length - 1) / 2)) * ROW
+        });
+      });
+    });
+    return { edges: edges, xy: xy, W: W, H: Ht, last: last };
+  }
+
+  function nodoSVG(x, y, o) {
+    function fs(v) { var l = String(v).length; return l <= 2 ? 12 : l === 3 ? 10.5 : l === 4 ? 9 : 8; }
+    function val(cls, v, px, py) {
+      return '<text class="nd-v ' + cls + '" x="' + px + '" y="' + py + '" dy=".35em" font-size="' + fs(fmt(v)) + '">' + fmt(v) + '</text>';
+    }
+    var chord = Math.sqrt(R * R - 144);
+    var nm = String(o.name);
+    var nfs = nm.length <= 1 ? 15 : nm.length === 2 ? 12 : nm.length === 3 ? 9.5 : 8;
+    var g = '<g class="nd' + (o.crit ? ' crit' : '') + '" transform="translate(' + x + ',' + y + ')">';
+    g += '<circle class="nd-fill" r="' + R + '"/>';
+    g += '<g clip-path="url(#cpm-clip)"><rect class="nd-band" x="-12" y="' + (-R) + '" width="24" height="' + (2 * R) + '"/></g>';
+    g += '<line class="nd-l" x1="' + (-R) + '" y1="0" x2="' + R + '" y2="0"/>';
+    g += '<line class="nd-l" x1="-12" y1="' + (-chord) + '" x2="-12" y2="' + chord + '"/>';
+    g += '<line class="nd-l" x1="12" y1="' + (-chord) + '" x2="12" y2="' + chord + '"/>';
+    g += '<circle class="nd-ring" r="' + R + '"/>';
+    g += '<rect class="nd-sq" x="-12" y="-12" width="24" height="24" rx="2"/>';
+    g += '<text class="nd-name" x="0" y="0" dy=".35em" font-size="' + nfs + '">' + esc(nm) + '</text>';
+    g += val('', o.t, 0, -27);
+    g += val('nd-h' + (Math.abs(o.H) < EPS ? ' z' : ''), o.H, 0, 27);
+    g += val('', o.IP, -26, -13);
+    g += val('', o.TP, 26, -13);
+    g += val('', o.IL, -26, 13);
+    g += val('', o.TL, 26, 13);
+    if (o.cap) g += '<text class="cap" x="0" y="' + (R + 17) + '">' + o.cap + '</text>';
+    g += '</g>';
+    return g;
+  }
+
+  function renderDiagrama(res) {
+    var L = layout(res);
+    var total = res.total;
+    var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + L.W + ' ' + L.H + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Diagrama de red del proyecto. Duración total: ' + fmt(total) + ' días.">';
+    s += '<defs>';
+    s += '<clipPath id="cpm-clip"><circle r="' + R + '"/></clipPath>';
+    s += '<marker id="ar-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="ar-n" d="M0,1 L10,5 L0,9 z"/></marker>';
+    s += '<marker id="ar-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path class="ar-c" d="M0,1 L10,5 L0,9 z"/></marker>';
+    s += '</defs>';
+
+    function esCritica(e) {
+      var nf = e.from === START ? null : res.nodes.get(e.from);
+      var nt = e.to === END ? null : res.nodes.get(e.to);
+      if (!nf) return nt.crit && Math.abs(nt.IP) < EPS;
+      if (!nt) return nf.crit && Math.abs(nf.TP - total) < EPS;
+      return nf.crit && nt.crit && Math.abs(nf.TP - nt.IP) < EPS;
+    }
+    function camino(e) {
+      var pts = e.path.map(function (id, k) {
+        var p = L.xy.get(id);
+        if (k === 0) return { x: p.x + R, y: p.y };
+        if (k === e.path.length - 1) return { x: p.x - R - 2, y: p.y };
+        return p;
+      });
+      var d = 'M' + pts[0].x + ',' + pts[0].y;
+      for (var i = 1; i < pts.length; i++) {
+        var a = pts[i - 1], b = pts[i], dx = (b.x - a.x) / 2;
+        d += ' C' + (a.x + dx) + ',' + a.y + ' ' + (b.x - dx) + ',' + b.y + ' ' + b.x + ',' + b.y;
+      }
+      return d;
+    }
+    var nc = '', cc = '';
+    L.edges.forEach(function (e) {
+      if (esCritica(e)) cc += '<path class="ed crit" d="' + camino(e) + '" marker-end="url(#ar-c)"/>';
+      else nc += '<path class="ed" d="' + camino(e) + '" marker-end="url(#ar-n)"/>';
+    });
+    s += nc + cc;
+
+    var p0 = L.xy.get(START);
+    s += nodoSVG(p0.x, p0.y, { name: 'I', t: 0, IP: 0, TP: 0, IL: 0, TL: 0, H: 0, crit: false, cap: 'Inicio' });
+    res.list.forEach(function (n) {
+      var p = L.xy.get(n.id);
+      s += nodoSVG(p.x, p.y, { name: n.id, t: n.t, IP: n.IP, TP: n.TP, IL: n.IL, TL: n.TL, H: n.H, crit: n.crit });
+    });
+    var p1 = L.xy.get(END);
+    s += nodoSVG(p1.x, p1.y, { name: 'F', t: 0, IP: total, TP: total, IL: total, TL: total, H: 0, crit: false, cap: 'Final' });
+    s += '</svg>';
+    return s;
+  }
+
+  // ---------- Resumen y tabla ----------
+  function renderResumen(res) {
+    var h = '<span class="sum-k">Duración total del proyecto</span>';
+    h += '<div class="sum-total">' + fmt(res.total) + ' <small>días</small></div>';
+    h += '<span class="sum-k">' + (res.rutas.length > 1 ? 'Rutas críticas' : 'Ruta crítica') + '</span>';
+    res.rutas.forEach(function (ruta) {
+      h += '<div class="path" role="group" aria-label="Ruta crítica">';
+      ruta.forEach(function (id, i) {
+        if (i) h += '<span class="sep" aria-hidden="true">→</span>';
+        h += '<span class="chip">' + esc(id) + '</span>';
+      });
+      h += '</div>';
+      h += '<p class="calc">' + ruta.map(function (id) { return fmt(res.nodes.get(id).t); }).join(' + ') + ' = ' + fmt(res.total) + '</p>';
+    });
+    return h;
+  }
+
+  function renderTabla(res) {
+    var h = '<table class="tbl"><thead><tr>' +
+      '<th>Actividad</th><th>Predecesores</th>' +
+      '<th class="n"><abbr title="Duración">t</abbr></th>' +
+      '<th class="n"><abbr title="Inicio más próximo">IP</abbr></th>' +
+      '<th class="n"><abbr title="Terminación más próxima">TP</abbr></th>' +
+      '<th class="n"><abbr title="Inicio más lejano">IL</abbr></th>' +
+      '<th class="n"><abbr title="Terminación más lejana">TL</abbr></th>' +
+      '<th class="n"><abbr title="Holgura (TL − TP)">H</abbr></th>' +
+      '<th>Crítica</th></tr></thead><tbody>';
+    res.list.forEach(function (n) {
+      h += '<tr class="' + (n.crit ? 'crit' : '') + '">' +
+        '<th scope="row">' + esc(n.id) + '</th>' +
+        '<td>' + (n.pred.length ? n.pred.map(esc).join(', ') : '–') + '</td>' +
+        '<td class="n">' + fmt(n.t) + '</td>' +
+        '<td class="n">' + fmt(n.IP) + '</td>' +
+        '<td class="n">' + fmt(n.TP) + '</td>' +
+        '<td class="n">' + fmt(n.IL) + '</td>' +
+        '<td class="n">' + fmt(n.TL) + '</td>' +
+        '<td class="n">' + fmt(n.H) + '</td>' +
+        '<td>' + (n.crit ? '<span class="si">Sí</span>' : 'No') + '</td></tr>';
+    });
+    return h + '</tbody></table>';
+  }
+
+  // ---------- Ejecución ----------
+  function setStale(v) {
+    document.querySelectorAll('.res').forEach(function (e) { e.classList.toggle('stale', v); });
+  }
+  function showError(msg) {
+    var e = $('#err');
+    e.textContent = msg;
+    e.hidden = false;
+    setStale(true);
+  }
+  function clearError() {
+    $('#err').hidden = true;
+    setStale(false);
+  }
+  function showEmpty() {
+    clearError();
+    $('#sum').innerHTML = '<p class="empty">Agrega al menos una actividad con su tiempo para calcular la ruta crítica.</p>';
+    $('#diagram').innerHTML = '<p class="empty">Aquí aparecerá el diagrama de red.</p>';
+    $('#tabla').innerHTML = '<p class="empty">Aquí aparecerá la tabla con IP, TP, IL, TL y holgura.</p>';
+  }
+
+  function run() {
+    var note = $('#note');
+    try {
+      var prep = preparar(rows);
+      note.textContent = prep.pendientes.length
+        ? 'Todavía sin tiempo (no se incluye en el cálculo): ' + prep.pendientes.join(', ') + '.'
+        : '';
+      if (!prep.items.length) { showEmpty(); return; }
+      var res = cpm(prep.items);
+      $('#sum').innerHTML = renderResumen(res);
+      $('#diagram').innerHTML = renderDiagrama(res);
+      $('#tabla').innerHTML = renderTabla(res);
+      clearError();
+    } catch (err) {
+      showError(err.message);
+    }
+  }
+
+  function changed() {
+    guardar();
+    clearTimeout(timer);
+    timer = setTimeout(run, 120);
+  }
+
+  // ---------- Editor de filas ----------
+  function nextId() {
+    var usados = new Set(rows.map(function (r) { return r.id.trim().toLowerCase(); }));
+    for (var c = 65; c <= 90; c++) {
+      var ch = String.fromCharCode(c);
+      if (!usados.has(ch.toLowerCase())) return ch;
+    }
+    var n = 1;
+    while (usados.has('a' + n)) n++;
+    return 'A' + n;
+  }
+
+  function focusCell(i, c) {
+    var fila = document.querySelectorAll('#rows .row')[i];
+    if (!fila) return;
+    var inp = fila.querySelectorAll('input')[c];
+    if (inp) { inp.focus(); if (inp.select) inp.select(); }
+  }
+
+  function addRow() {
+    rows.push({ id: nextId(), pred: '', dur: '' });
+    renderRows();
+    focusCell(rows.length - 1, 1);
+    changed();
+  }
+
+  function renderRows() {
+    var box = $('#rows');
+    box.innerHTML = '';
+    rows.forEach(function (r, i) {
+      var fila = document.createElement('div');
+      fila.className = 'row';
+
+      function campo(cls, tipo, valor, ph, label, key, extra) {
+        var el = document.createElement('input');
+        el.className = cls;
+        el.type = tipo;
+        el.value = valor;
+        el.placeholder = ph;
+        el.setAttribute('aria-label', label + ', fila ' + (i + 1));
+        el.autocomplete = 'off';
+        if (extra) Object.keys(extra).forEach(function (k) { el.setAttribute(k, extra[k]); });
+        el.addEventListener('input', function () { r[key] = el.value; changed(); });
+        el.addEventListener('keydown', function (ev) {
+          if (ev.key !== 'Enter') return;
+          ev.preventDefault();
+          var c = key === 'id' ? 0 : key === 'pred' ? 1 : 2;
+          if (c < 2) focusCell(i, c + 1);
+          else if (i < rows.length - 1) focusCell(i + 1, 0);
+          else addRow();
+        });
+        return el;
+      }
+
+      fila.appendChild(campo('f-id', 'text', r.id, 'A', 'Nombre de la actividad', 'id', { maxlength: '6' }));
+      fila.appendChild(campo('f-pred', 'text', r.pred, '-', 'Predecesores', 'pred', { inputmode: 'text' }));
+      fila.appendChild(campo('f-dur', 'number', r.dur, '0', 'Tiempo en días', 'dur', { min: '0', step: 'any', inputmode: 'decimal' }));
+
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'del';
+      del.textContent = '✕';
+      del.setAttribute('aria-label', 'Eliminar la fila ' + (i + 1));
+      del.addEventListener('click', function () {
+        rows.splice(i, 1);
+        if (!rows.length) rows.push({ id: 'A', pred: '', dur: '' });
+        renderRows();
+        changed();
+      });
+      fila.appendChild(del);
+      box.appendChild(fila);
+    });
+  }
+
+  // ---------- Botones ----------
+  $('#btn-add').addEventListener('click', addRow);
+  $('#btn-upload').addEventListener('click', function () { $('#file-input').click(); });
+  $('#file-input').addEventListener('change', function (ev) {
+    var file = ev.target.files && ev.target.files[0];
+    if (file) importarArchivo(file);
+    ev.target.value = '';
+  });
+  $('#btn-ej1').addEventListener('click', function () {
+    rows = clone(EJERCICIO_1);
+    renderRows();
+    changed();
+  });
+  $('#btn-ej2').addEventListener('click', function () {
+    rows = clone(EJERCICIO_2);
+    renderRows();
+    changed();
+  });
+  $('#btn-clear').addEventListener('click', function () {
+    rows = [{ id: 'A', pred: '', dur: '' }];
+    renderRows();
+    changed();
+    focusCell(0, 2);
+  });
+
+  // ---------- Inicio ----------
+  rows = cargar() || clone(EJERCICIO_2);
+  renderRows();
+  run();
+})();
+</script>
+</body>
+</html>
